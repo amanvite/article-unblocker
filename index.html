@@ -132,6 +132,11 @@
             width: 100%;
         }
 
+        .search-input:disabled {
+            background: transparent;
+            color: var(--text-muted);
+        }
+
         .dropdown-menu {
             font-size: 14px;
             border-radius: 8px;
@@ -184,9 +189,11 @@
                         <!-- engine selector -->
                         <div class="dropdown h-100 d-flex align-items-center">
                             <button class="engine-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" id="btn-engine">
-                                <i class="fa-solid fa-building-columns text-muted"></i> <span class="d-none d-sm-inline">Archive.ph</span>
+                                <i class="fa-solid fa-wand-magic-sparkles text-muted"></i> <span class="d-none d-sm-inline">Auto-Scan</span>
                             </button>
                             <ul class="dropdown-menu" id="engine-menu">
+                                <li><a class="dropdown-item" href="#" data-engine="auto" data-icon="fa-wand-magic-sparkles" data-name="Auto-Scan"><i class="fa-solid fa-wand-magic-sparkles text-muted me-2"></i> Auto-Scan Best Option</a></li>
+                                <li><hr class="dropdown-divider"></li>
                                 <li><a class="dropdown-item" href="#" data-engine="archiveph" data-icon="fa-building-columns" data-name="Archive.ph"><i class="fa-solid fa-building-columns text-muted me-2"></i> Archive.ph</a></li>
                                 <li><a class="dropdown-item" href="#" data-engine="wayback" data-icon="fa-clock-rotate-left" data-name="Wayback Machine"><i class="fa-solid fa-clock-rotate-left text-muted me-2"></i> Wayback Machine</a></li>
                                 <li><a class="dropdown-item" href="#" data-engine="ghost" data-icon="fa-ghost" data-name="GhostArchive"><i class="fa-solid fa-ghost text-muted me-2"></i> GhostArchive</a></li>
@@ -195,6 +202,9 @@
                         </div>
                         
                         <input type="url" class="search-input" id="url-query" placeholder="Paste article URL and hit Enter..." required autofocus autocomplete="off">
+                        
+                        <!-- dynamic icon for loading state -->
+                        <i class="fa-solid fa-magnifying-glass text-muted ms-2 me-2" id="status-icon"></i>
                     </div>
                 </div>
                 
