@@ -4,222 +4,1329 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Article Unblocker</title>
-    <meta name="description" content="Bypass soft paywalls and read deleted articles using internet archive services.">
-    
-    <!-- ui libraries -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
-    
+    <meta name="description" content="Bypass soft paywalls and read deleted articles using public web archives. 100% client-side with zero tracking.">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234285F4'/%3E%3Cpath d='M20 44L32 18l12 26h-5.5l-2.3-5.4H27.8L25.5 44H20zm9.6-10h4.8L32 28.2 29.6 34z' fill='%23ffffff'/%3E%3C/svg%3E">
     <style>
-        /* base colors */
         :root {
-            --google-blue: #4285F4;
-            --google-red: #EA4335;
-            --google-yellow: #FBBC05;
-            --google-green: #34A853;
+            --blue: #4285F4;
+            --red: #EA4335;
+            --yellow: #FBBC05;
+            --green: #34A853;
             --text-main: #202124;
             --text-muted: #5f6368;
-            --bg-hover: #f8f9fa;
-            --border-color: #dfe1e5;
+            --bg: #ffffff;
+            --bg-subtle: #f8f9fa;
+            --bg-hover: #f1f3f4;
+            --border: #dfe1e5;
+            --shadow-focus: 0 1px 6px rgba(32, 33, 36, 0.28);
+            --shadow-menu: 0 4px 16px rgba(32, 33, 36, 0.16);
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
         }
 
         body {
-            background-color: #ffffff;
+            background-color: var(--bg);
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
             color: var(--text-main);
             display: flex;
             flex-direction: column;
             min-height: 100vh;
             margin: 0;
+            -webkit-font-smoothing: antialiased;
         }
 
-        /* center everything */
         .main-container {
-            flex-grow: 1;
+            flex: 1;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            padding-bottom: 12vh; 
+            padding: 32px 20px 10vh;
         }
 
-        /* google style logo */
         .logo {
             font-size: 72px;
             font-weight: 500;
             letter-spacing: -2px;
-            margin-bottom: 30px;
+            margin: 0 0 28px;
             user-select: none;
             text-align: center;
             line-height: 1;
         }
 
-        .logo span:nth-child(1) { color: var(--google-blue); }
-        .logo span:nth-child(2) { color: var(--google-red); }
-        .logo span:nth-child(3) { color: var(--google-yellow); }
-        .logo span:nth-child(4) { color: var(--google-blue); }
-        .logo span:nth-child(5) { color: var(--google-green); }
-        .logo span:nth-child(6) { color: var(--google-red); }
-        .logo span:nth-child(7) { color: var(--google-yellow); }
+        .logo span:nth-child(1) { color: var(--blue); }
+        .logo span:nth-child(2) { color: var(--red); }
+        .logo span:nth-child(3) { color: var(--yellow); }
+        .logo span:nth-child(4) { color: var(--blue); }
+        .logo span:nth-child(5) { color: var(--green); }
+        .logo span:nth-child(6) { color: var(--red); }
+        .logo span:nth-child(7) { color: var(--yellow); }
 
         .logo-sub {
             display: block;
-            font-size: 24px;
+            font-size: 23px;
             color: var(--text-muted);
-            letter-spacing: 0px;
-            margin-top: -5px;
+            letter-spacing: 0;
+            margin-top: -4px;
             font-weight: 400;
         }
 
-        .search-bar-wrapper {
+        .search-wrapper {
             width: 100%;
-            max-width: 650px; 
-            padding: 0 20px;
+            max-width: 640px;
         }
 
-        .search-row {
-            display: flex;
-            gap: 12px;
-            align-items: center;
-        }
-
-        /* search bar styling */
         .search-bar {
+            position: relative;
             display: flex;
-            flex-grow: 1;
             align-items: center;
-            border: 1px solid var(--border-color);
-            border-radius: 24px;
-            height: 48px;
-            padding: 0 16px 0 6px;
-            background: #fff;
-            transition: box-shadow 200ms ease-in-out, border-color 200ms ease-in-out;
+            border: 1px solid var(--border);
+            border-radius: 26px;
+            height: 50px;
+            padding: 0 8px 0 6px;
+            background: var(--bg);
+            transition: box-shadow 180ms ease, border-color 180ms ease;
         }
 
-        .search-bar:hover, .search-bar:focus-within {
-            box-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+        .search-bar:hover,
+        .search-bar:focus-within {
+            box-shadow: var(--shadow-focus);
             border-color: transparent;
         }
 
-        /* engine dropdown inside the bar */
-        .engine-btn {
-            background: transparent;
-            border: none;
-            height: 36px;
-            padding: 0 12px;
-            border-radius: 18px;
-            color: var(--text-main);
-            font-size: 14px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            cursor: pointer;
-            transition: background 0.2s;
-            white-space: nowrap;
+        .search-bar.has-error {
+            border-color: var(--red);
+            box-shadow: 0 1px 6px rgba(234, 67, 53, 0.22);
         }
 
-        .engine-btn:hover, .dropdown.show .engine-btn {
+        .engine-dropdown {
+            position: relative;
+            display: flex;
+            align-items: center;
+            height: 100%;
+        }
+
+        .engine-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            height: 38px;
+            padding: 0 12px;
+            border: none;
+            border-radius: 19px;
+            background: transparent;
+            color: var(--text-main);
+            font: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 150ms ease;
+        }
+
+        .engine-btn:hover,
+        .engine-btn[aria-expanded="true"] {
             background: var(--bg-hover);
         }
 
+        .engine-btn:focus-visible,
+        .icon-btn:focus-visible,
+        .pill-link:focus-visible,
+        .footer-link:focus-visible {
+            outline: 2px solid var(--blue);
+            outline-offset: 2px;
+        }
+
+        .caret {
+            width: 12px;
+            height: 12px;
+            color: var(--text-muted);
+            transition: transform 150ms ease;
+        }
+
+        .engine-btn[aria-expanded="true"] .caret {
+            transform: rotate(180deg);
+        }
+
+        .engine-menu {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            min-width: 245px;
+            background: var(--bg);
+            border: 1px solid #eceef0;
+            border-radius: 12px;
+            box-shadow: var(--shadow-menu);
+            padding: 6px;
+            margin: 0;
+            list-style: none;
+            z-index: 20;
+            display: none;
+        }
+
+        .engine-menu.open {
+            display: block;
+        }
+
+        .engine-option {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            width: 100%;
+            padding: 9px 10px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--text-main);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+            transition: background 120ms ease;
+        }
+
+        .engine-option:hover,
+        .engine-option:focus-visible {
+            background: var(--bg-subtle);
+            outline: none;
+        }
+
+        .engine-option[aria-selected="true"] {
+            background: #e8f0fe;
+            color: #1967d2;
+        }
+
+        .engine-option .opt-title {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.25;
+        }
+
+        .engine-option .opt-desc {
+            display: block;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .engine-option[aria-selected="true"] .opt-desc {
+            color: #1967d2;
+            opacity: 0.85;
+        }
+
+        .menu-divider {
+            height: 1px;
+            background: #eceef0;
+            margin: 6px 4px;
+        }
+
+        .divider-v {
+            width: 1px;
+            height: 24px;
+            background: var(--border);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+
         .search-input {
-            flex-grow: 1;
+            flex: 1;
+            min-width: 0;
             border: none;
             outline: none;
-            font-size: 16px;
+            background: transparent;
+            font: inherit;
+            font-size: 15.5px;
             color: var(--text-main);
-            padding-left: 10px;
-            width: 100%;
+            padding: 0 8px;
+        }
+
+        .search-input::placeholder {
+            color: #80868b;
         }
 
         .search-input:disabled {
+            color: var(--text-muted);
+        }
+
+        .bar-actions {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .icon-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border: none;
+            border-radius: 50%;
             background: transparent;
             color: var(--text-muted);
+            cursor: pointer;
+            transition: background 150ms ease, color 150ms ease;
         }
 
-        .dropdown-menu {
-            font-size: 14px;
-            border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-            border: none;
-            padding: 8px 0;
-            margin-top: 6px !important;
-        }
-
-        .dropdown-item {
-            padding: 8px 16px;
-        }
-
-        .github-link {
-            display: inline-block;
-            margin-top: 40px;
-            color: var(--text-muted);
-            text-decoration: none;
-            font-size: 13px;
-            transition: color 0.2s;
-        }
-
-        .github-link:hover {
+        .icon-btn:hover {
+            background: var(--bg-hover);
             color: var(--text-main);
         }
 
-        /* mobile adjustments */
+        .icon-btn.primary {
+            color: var(--blue);
+        }
+
+        .icon-btn:disabled {
+            opacity: 0.55;
+            cursor: default;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .svg-icon {
+            width: 16px;
+            height: 16px;
+            flex-shrink: 0;
+        }
+
+        .spinner {
+            width: 17px;
+            height: 17px;
+            border: 2px solid #d2e3fc;
+            border-top-color: var(--blue);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-row {
+            min-height: 22px;
+            margin-top: 10px;
+            padding: 0 12px;
+            font-size: 13px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            text-align: center;
+        }
+
+        .status-row.error {
+            color: var(--red);
+        }
+
+        .status-link {
+            color: var(--blue);
+            font-weight: 500;
+            text-decoration: none;
+        }
+
+        .status-link:hover {
+            text-decoration: underline;
+        }
+
+        .quick-switch {
+            margin-top: 14px;
+            padding: 12px 14px;
+            border: 1px solid #eceef0;
+            border-radius: 14px;
+            background: var(--bg-subtle);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .quick-switch-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12.5px;
+            color: var(--text-muted);
+        }
+
+        .cleaned-domain {
+            font-weight: 500;
+            color: var(--text-main);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .clean-badge {
+            flex-shrink: 0;
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #e6f4ea;
+            color: #137333;
+            font-weight: 500;
+        }
+
+        .pill-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pill-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: var(--bg);
+            color: var(--text-main);
+            font-size: 13px;
+            text-decoration: none;
+            transition: background 150ms ease, border-color 150ms ease;
+        }
+
+        .pill-link:hover {
+            background: #e8f0fe;
+            border-color: #c2d7fa;
+            color: #1967d2;
+        }
+
+        .recent-section {
+            margin-top: 22px;
+            width: 100%;
+        }
+
+        .recent-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px 6px;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-muted);
+        }
+
+        .text-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font: inherit;
+            font-size: 12px;
+            cursor: pointer;
+            padding: 2px 6px;
+            border-radius: 6px;
+        }
+
+        .text-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-main);
+        }
+
+        .recent-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .recent-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 7px 10px;
+            border-radius: 10px;
+            transition: background 120ms ease;
+        }
+
+        .recent-item:hover {
+            background: var(--bg-subtle);
+        }
+
+        .recent-open {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            background: transparent;
+            color: var(--text-main);
+            font: inherit;
+            font-size: 13.5px;
+            text-align: left;
+            cursor: pointer;
+            padding: 0;
+        }
+
+        .recent-url {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .recent-host {
+            color: var(--text-muted);
+            font-size: 12px;
+            flex-shrink: 0;
+        }
+
+        .footer-links {
+            margin-top: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            flex-wrap: wrap;
+        }
+
+        .footer-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            text-decoration: none;
+            font: inherit;
+            font-size: 13px;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 6px;
+            transition: color 150ms ease, background 150ms ease;
+        }
+
+        .footer-link:hover {
+            color: var(--text-main);
+            background: var(--bg-subtle);
+        }
+
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(32, 33, 36, 0.42);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 50;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 440px;
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 12px 32px rgba(32, 33, 36, 0.24);
+        }
+
+        .modal-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .modal-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        .modal-text {
+            margin: 0 0 16px;
+            font-size: 14px;
+            line-height: 1.55;
+            color: var(--text-muted);
+        }
+
+        .bookmarklet-box {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: var(--bg-subtle);
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+            margin-bottom: 16px;
+        }
+
+        .bookmarklet-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 18px;
+            border-radius: 999px;
+            background: var(--blue);
+            color: #ffffff;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: grab;
+        }
+
+        .bookmarklet-btn:hover {
+            background: #3367d6;
+        }
+
+        .shortcut-list {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 8px 14px;
+            font-size: 13px;
+            color: var(--text-muted);
+            align-items: center;
+        }
+
+        kbd {
+            display: inline-block;
+            padding: 2px 7px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            color: var(--text-main);
+            background: var(--bg-subtle);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            text-align: center;
+        }
+
         @media (max-width: 600px) {
-            .logo { font-size: 56px; }
-            .search-row { flex-direction: column; }
-            .search-bar { width: 100%; }
+            .logo { font-size: 54px; margin-bottom: 24px; }
+            .logo-sub { font-size: 19px; }
+            .engine-label { display: none; }
+            .engine-btn { padding: 0 9px; gap: 4px; }
+            .search-bar { height: 48px; }
+            .search-input { font-size: 15px; }
         }
     </style>
 </head>
 <body>
 
-    <div class="main-container">
-        
-        <div class="logo">
+    <main class="main-container">
+        <h1 class="logo" aria-label="Article Unblocker">
             <span>A</span><span>r</span><span>t</span><span>i</span><span>c</span><span>l</span><span>e</span>
             <span class="logo-sub">Unblocker</span>
-        </div>
+        </h1>
 
-        <div class="search-bar-wrapper">
-            <form id="archiveForm">
-                
-                <div class="search-row">
-                    <div class="search-bar">
-                        
-                        <!-- engine selector -->
-                        <div class="dropdown h-100 d-flex align-items-center">
-                            <button class="engine-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" id="btn-engine">
-                                <i class="fa-solid fa-wand-magic-sparkles text-muted"></i> <span class="d-none d-sm-inline">Auto-Scan</span>
-                            </button>
-                            <ul class="dropdown-menu" id="engine-menu">
-                                <li><a class="dropdown-item" href="#" data-engine="auto" data-icon="fa-wand-magic-sparkles" data-name="Auto-Scan"><i class="fa-solid fa-wand-magic-sparkles text-muted me-2"></i> Auto-Scan Best Option</a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="#" data-engine="archiveph" data-icon="fa-building-columns" data-name="Archive.ph"><i class="fa-solid fa-building-columns text-muted me-2"></i> Archive.ph</a></li>
-                                <li><a class="dropdown-item" href="#" data-engine="wayback" data-icon="fa-clock-rotate-left" data-name="Wayback Machine"><i class="fa-solid fa-clock-rotate-left text-muted me-2"></i> Wayback Machine</a></li>
-                                <li><a class="dropdown-item" href="#" data-engine="ghost" data-icon="fa-ghost" data-name="GhostArchive"><i class="fa-solid fa-ghost text-muted me-2"></i> GhostArchive</a></li>
-                                <li><a class="dropdown-item" href="#" data-engine="12ft" data-icon="fa-ladder-water" data-name="12ft Ladder"><i class="fa-solid fa-ladder-water text-muted me-2"></i> 12ft Ladder</a></li>
-                            </ul>
-                        </div>
-                        
-                        <input type="url" class="search-input" id="url-query" placeholder="Paste article URL and hit Enter..." required autofocus autocomplete="off">
-                        
-                        <!-- dynamic icon for loading state -->
-                        <i class="fa-solid fa-magnifying-glass text-muted ms-2 me-2" id="status-icon"></i>
+        <div class="search-wrapper">
+            <form id="archiveForm" novalidate>
+                <div class="search-bar" id="searchBar">
+                    <div class="engine-dropdown">
+                        <button
+                            type="button"
+                            class="engine-btn"
+                            id="engineBtn"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            aria-controls="engineMenu"
+                            title="Select archive service"
+                        >
+                            <span id="engineBtnIcon"></span>
+                            <span class="engine-label" id="engineBtnLabel">Auto-Scan</span>
+                            <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="6 9 12 15 18 9"></polyline>
+                            </svg>
+                        </button>
+
+                        <ul class="engine-menu" id="engineMenu" role="listbox" aria-label="Archive services"></ul>
+                    </div>
+
+                    <span class="divider-v" aria-hidden="true"></span>
+
+                    <input
+                        type="text"
+                        inputmode="url"
+                        class="search-input"
+                        id="urlInput"
+                        placeholder="Paste article URL and hit Enter..."
+                        autocomplete="off"
+                        autocapitalize="off"
+                        spellcheck="false"
+                        autofocus
+                        aria-label="Article URL"
+                    >
+
+                    <div class="bar-actions">
+                        <button type="button" class="icon-btn" id="pasteBtn" title="Paste URL from clipboard" aria-label="Paste URL from clipboard">
+                            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                            </svg>
+                        </button>
+
+                        <button type="button" class="icon-btn hidden" id="clearBtn" title="Clear input" aria-label="Clear input">
+                            <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <line x1="18" y1="6" x2="6" y2="18"></line>
+                                <line x1="6" y1="6" x2="18" y2="18"></line>
+                            </svg>
+                        </button>
+
+                        <button type="submit" class="icon-btn primary" id="submitBtn" title="Unblock article" aria-label="Unblock article">
+                            <svg class="svg-icon" id="searchIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <span class="spinner hidden" id="loadingSpinner" aria-hidden="true"></span>
+                        </button>
                     </div>
                 </div>
-                
-                <div class="text-center">
-                    <a href="https://github.com/amanvite/article-unblocker" target="_blank" class="github-link">
-                        <i class="fa-brands fa-github me-1"></i> amanvite/article-unblocker
-                    </a>
-                </div>
-
             </form>
+
+            <div class="status-row" id="statusRow" aria-live="polite"></div>
+
+            <section class="quick-switch hidden" id="quickSwitch" aria-label="Try another archive">
+                <div class="quick-switch-header">
+                    <span class="cleaned-domain" id="cleanedDomain"></span>
+                    <span class="clean-badge hidden" id="cleanBadge">Trackers removed</span>
+                </div>
+                <div class="pill-group" id="pillGroup"></div>
+            </section>
+
+            <section class="recent-section hidden" id="recentSection" aria-label="Recent articles">
+                <div class="recent-header">
+                    <span>Recent (stored locally)</span>
+                    <button type="button" class="text-btn" id="clearHistoryBtn">Clear</button>
+                </div>
+                <ul class="recent-list" id="recentList"></ul>
+            </section>
+
+            <nav class="footer-links" aria-label="Tool links">
+                <button type="button" class="footer-link" id="openBookmarkletBtn">
+                    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    Bookmarklet
+                </button>
+                <a href="https://github.com/amanvite/article-unblocker" target="_blank" rel="noopener noreferrer" class="footer-link">
+                    <svg class="svg-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.11.78-.25.78-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/>
+                    </svg>
+                    amanvite/article-unblocker
+                </a>
+            </nav>
+        </div>
+    </main>
+
+    <div class="modal-backdrop hidden" id="bookmarkletModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-card">
+            <div class="modal-top">
+                <h2 class="modal-title" id="modalTitle">1-Click Bookmarklet</h2>
+                <button type="button" class="icon-btn" id="closeModalBtn" aria-label="Close dialog">
+                    <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <p class="modal-text">
+                Drag this button to your bookmarks bar. Whenever you hit a paywall on any site, click it to open an archived copy automatically.
+            </p>
+            <div class="bookmarklet-box">
+                <a class="bookmarklet-btn" id="bookmarkletLink" href="#">Unblock Article</a>
+            </div>
+            <div class="shortcut-list">
+                <kbd>/</kbd><span>Focus the URL input</span>
+                <kbd>Enter</kbd><span>Unblock pasted article</span>
+                <kbd>Esc</kbd><span>Close menus or dialogs</span>
+            </div>
         </div>
     </div>
 
-    <!-- scripts -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="script.js"></script>
+    <script>
+        (() => {
+            const STORAGE_ENGINE_KEY = "au_engine_v2";
+            const STORAGE_HISTORY_KEY = "au_history_v2";
+            const MAX_HISTORY = 5;
+            const WAYBACK_TIMEOUT_MS = 3500;
+
+            const TRACKING_PARAMS = new Set([
+                "fbclid", "gclid", "dclid", "msclkid", "yclid",
+                "mc_cid", "mc_eid", "igsh", "igshid", "smid",
+                "ref_src", "ref_url", "_hsenc", "_hsmi", "mkt_tok",
+                "oly_anon_id", "oly_enc_id", "vero_id", "ncid",
+                "nr_email_referer", "sr_share"
+            ]);
+
+            const ICONS = {
+                auto: `<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M5 3v4"/><path d="M19 17v4"/><path d="M3 5h4"/><path d="M17 19h4"/></svg>`,
+                archiveph: `<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg>`,
+                wayback: `<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>`,
+                ghost: `<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M12 2a8 8 0 0 0-8 8v12l3-3 2.5 2.5L12 19l2.5 2.5L17 19l3 3V10a8 8 0 0 0-8-8z"/></svg>`,
+                "12ft": `<svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v18"/><path d="M16 3v18"/><path d="M8 7h8"/><path d="M8 12h8"/><path d="M8 17h8"/></svg>`
+            };
+
+            const ENGINES = [
+                {
+                    id: "auto",
+                    name: "Auto-Scan",
+                    desc: "Checks Wayback first, falls back to Archive.ph",
+                    dividerAfter: true
+                },
+                {
+                    id: "archiveph",
+                    name: "Archive.ph",
+                    desc: "Best for paywalls and fresh snapshots",
+                    buildUrl: (url) => `https://archive.ph/newest/${url}`
+                },
+                {
+                    id: "wayback",
+                    name: "Wayback Machine",
+                    desc: "Best for deleted or older pages",
+                    buildUrl: (url) => `https://web.archive.org/web/*/${url}`
+                },
+                {
+                    id: "ghost",
+                    name: "GhostArchive",
+                    desc: "Fast snapshots without captchas",
+                    buildUrl: (url) => `https://ghostarchive.org/search?term=${encodeURIComponent(url)}`
+                },
+                {
+                    id: "12ft",
+                    name: "12ft Ladder",
+                    desc: "Lightweight proxy reader",
+                    buildUrl: (url) => `https://12ft.io/${url}`
+                }
+            ];
+
+            const el = {
+                form: document.getElementById("archiveForm"),
+                searchBar: document.getElementById("searchBar"),
+                engineBtn: document.getElementById("engineBtn"),
+                engineBtnIcon: document.getElementById("engineBtnIcon"),
+                engineBtnLabel: document.getElementById("engineBtnLabel"),
+                engineMenu: document.getElementById("engineMenu"),
+                urlInput: document.getElementById("urlInput"),
+                pasteBtn: document.getElementById("pasteBtn"),
+                clearBtn: document.getElementById("clearBtn"),
+                submitBtn: document.getElementById("submitBtn"),
+                searchIcon: document.getElementById("searchIcon"),
+                loadingSpinner: document.getElementById("loadingSpinner"),
+                statusRow: document.getElementById("statusRow"),
+                quickSwitch: document.getElementById("quickSwitch"),
+                cleanedDomain: document.getElementById("cleanedDomain"),
+                cleanBadge: document.getElementById("cleanBadge"),
+                pillGroup: document.getElementById("pillGroup"),
+                recentSection: document.getElementById("recentSection"),
+                recentList: document.getElementById("recentList"),
+                clearHistoryBtn: document.getElementById("clearHistoryBtn"),
+                openBookmarkletBtn: document.getElementById("openBookmarkletBtn"),
+                bookmarkletModal: document.getElementById("bookmarkletModal"),
+                closeModalBtn: document.getElementById("closeModalBtn"),
+                bookmarkletLink: document.getElementById("bookmarkletLink")
+            };
+
+            let currentEngine = loadSavedEngine();
+            let isLoading = false;
+
+            function loadSavedEngine() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_ENGINE_KEY);
+                    if (ENGINES.some((e) => e.id === saved)) return saved;
+                } catch (_) {}
+                return "auto";
+            }
+
+            function saveEngine(id) {
+                try {
+                    localStorage.setItem(STORAGE_ENGINE_KEY, id);
+                } catch (_) {}
+            }
+
+            function loadHistory() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_HISTORY_KEY);
+                    const parsed = JSON.parse(raw || "[]");
+                    return Array.isArray(parsed) ? parsed : [];
+                } catch (_) {
+                    return [];
+                }
+            }
+
+            function saveHistory(url) {
+                try {
+                    const items = loadHistory().filter((item) => item !== url);
+                    items.unshift(url);
+                    localStorage.setItem(STORAGE_HISTORY_KEY, JSON.stringify(items.slice(0, MAX_HISTORY)));
+                } catch (_) {}
+                renderHistory();
+            }
+
+            function clearHistory() {
+                try {
+                    localStorage.removeItem(STORAGE_HISTORY_KEY);
+                } catch (_) {}
+                renderHistory();
+            }
+
+            function normalizeUrl(raw) {
+                const trimmed = (raw || "").trim();
+                if (!trimmed) return null;
+
+                // Extract URL if user pasted a headline alongside a link
+                const match = trimmed.match(/https?:\/\/[^\s]+/i);
+                let candidate = match ? match[0] : trimmed.split(/\s+/)[0];
+
+                // Strip common trailing punctuation from pasted text
+                candidate = candidate.replace(/[),.;]+$/, "");
+
+                if (!/^https?:\/\//i.test(candidate)) {
+                    candidate = "https://" + candidate;
+                }
+
+                let parsed;
+                try {
+                    parsed = new URL(candidate);
+                } catch (_) {
+                    return null;
+                }
+
+                if (!["http:", "https:"].includes(parsed.protocol)) return null;
+                if (!parsed.hostname.includes(".") || parsed.hostname.startsWith(".")) return null;
+
+                // Unwrap Google AMP links
+                if (/^(www\.)?google\./i.test(parsed.hostname) && parsed.pathname.startsWith("/amp/s/")) {
+                    const unwrapped = "https://" + parsed.pathname.slice(7) + parsed.search;
+                    try {
+                        parsed = new URL(unwrapped);
+                    } catch (_) {}
+                }
+
+                let trackersRemoved = false;
+                for (const key of [...parsed.searchParams.keys()]) {
+                    const lower = key.toLowerCase();
+                    if (lower.startsWith("utm_") || TRACKING_PARAMS.has(lower)) {
+                        parsed.searchParams.delete(key);
+                        trackersRemoved = true;
+                    }
+                }
+
+                parsed.hash = "";
+                return {
+                    url: parsed.toString(),
+                    host: parsed.hostname.replace(/^www\./, ""),
+                    path: parsed.pathname === "/" ? "" : parsed.pathname,
+                    trackersRemoved
+                };
+            }
+
+            function renderEngineMenu() {
+                el.engineMenu.innerHTML = "";
+                ENGINES.forEach((engine) => {
+                    const li = document.createElement("li");
+                    li.setAttribute("role", "none");
+
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "engine-option";
+                    btn.setAttribute("role", "option");
+                    btn.setAttribute("aria-selected", String(engine.id === currentEngine));
+                    btn.dataset.engine = engine.id;
+                    btn.innerHTML = `${ICONS[engine.id]}<span><span class="opt-title"></span><span class="opt-desc"></span></span>`;
+                    btn.querySelector(".opt-title").textContent = engine.name;
+                    btn.querySelector(".opt-desc").textContent = engine.desc;
+
+                    btn.addEventListener("click", () => {
+                        setEngine(engine.id);
+                        closeMenu();
+                        el.urlInput.focus();
+                    });
+
+                    li.appendChild(btn);
+                    el.engineMenu.appendChild(li);
+
+                    if (engine.dividerAfter) {
+                        const div = document.createElement("li");
+                        div.className = "menu-divider";
+                        div.setAttribute("role", "separator");
+                        el.engineMenu.appendChild(div);
+                    }
+                });
+                updateEngineButton();
+            }
+
+            function updateEngineButton() {
+                const active = ENGINES.find((e) => e.id === currentEngine) || ENGINES[0];
+                el.engineBtnIcon.innerHTML = ICONS[active.id];
+                el.engineBtnLabel.textContent = active.name;
+            }
+
+            function setEngine(id) {
+                if (!ENGINES.some((e) => e.id === id)) return;
+                currentEngine = id;
+                saveEngine(id);
+                renderEngineMenu();
+            }
+
+            function openMenu() {
+                el.engineMenu.classList.add("open");
+                el.engineBtn.setAttribute("aria-expanded", "true");
+            }
+
+            function closeMenu() {
+                el.engineMenu.classList.remove("open");
+                el.engineBtn.setAttribute("aria-expanded", "false");
+            }
+
+            function syncInputButtons() {
+                const hasText = el.urlInput.value.trim().length > 0;
+                el.pasteBtn.classList.toggle("hidden", hasText);
+                el.clearBtn.classList.toggle("hidden", !hasText);
+                if (hasText) {
+                    el.searchBar.classList.remove("has-error");
+                }
+            }
+
+            function setStatus(message, options = {}) {
+                el.statusRow.innerHTML = "";
+                el.statusRow.classList.toggle("error", Boolean(options.error));
+                el.searchBar.classList.toggle("has-error", Boolean(options.error));
+
+                if (!message) return;
+
+                const span = document.createElement("span");
+                span.textContent = message;
+                el.statusRow.appendChild(span);
+
+                if (options.linkHref && options.linkText) {
+                    const link = document.createElement("a");
+                    link.className = "status-link";
+                    link.href = options.linkHref;
+                    link.target = "_blank";
+                    link.rel = "noopener noreferrer";
+                    link.textContent = options.linkText;
+                    el.statusRow.appendChild(link);
+                }
+            }
+
+            function setLoading(loading) {
+                isLoading = loading;
+                el.urlInput.disabled = loading;
+                el.submitBtn.disabled = loading;
+                el.searchIcon.classList.toggle("hidden", loading);
+                el.loadingSpinner.classList.toggle("hidden", !loading);
+            }
+
+            function renderQuickSwitch(parsed) {
+                el.cleanedDomain.textContent = parsed.host + parsed.path;
+                el.cleanedDomain.title = parsed.url;
+                el.cleanBadge.classList.toggle("hidden", !parsed.trackersRemoved);
+
+                el.pillGroup.innerHTML = "";
+                ENGINES.filter((e) => e.buildUrl).forEach((engine) => {
+                    const a = document.createElement("a");
+                    a.className = "pill-link";
+                    a.href = engine.buildUrl(parsed.url);
+                    a.target = "_blank";
+                    a.rel = "noopener noreferrer";
+                    a.innerHTML = ICONS[engine.id];
+                    const label = document.createElement("span");
+                    label.textContent = engine.name;
+                    a.appendChild(label);
+                    el.pillGroup.appendChild(a);
+                });
+
+                el.quickSwitch.classList.remove("hidden");
+            }
+
+            function renderHistory() {
+                const items = loadHistory();
+                el.recentSection.classList.toggle("hidden", items.length === 0);
+                el.recentList.innerHTML = "";
+
+                items.forEach((url) => {
+                    let host = "";
+                    let display = url;
+                    try {
+                        const u = new URL(url);
+                        host = u.hostname.replace(/^www\./, "");
+                        display = (u.pathname + u.search).replace(/^\/$/, "") || host;
+                    } catch (_) {}
+
+                    const li = document.createElement("li");
+                    li.className = "recent-item";
+
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "recent-open";
+                    btn.title = url;
+
+                    const text = document.createElement("span");
+                    text.className = "recent-url";
+                    text.textContent = display;
+
+                    const hostBadge = document.createElement("span");
+                    hostBadge.className = "recent-host";
+                    hostBadge.textContent = host;
+
+                    btn.appendChild(text);
+                    btn.appendChild(hostBadge);
+                    btn.addEventListener("click", () => {
+                        el.urlInput.value = url;
+                        syncInputButtons();
+                        executeArchive(url, currentEngine, false);
+                    });
+
+                    li.appendChild(btn);
+                    el.recentList.appendChild(li);
+                });
+            }
+
+            async function scanForBestArchive(url) {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), WAYBACK_TIMEOUT_MS);
+
+                try {
+                    const res = await fetch(
+                        `https://archive.org/wayback/available?url=${encodeURIComponent(url)}`,
+                        { signal: controller.signal }
+                    );
+                    if (res.ok) {
+                        const data = await res.json();
+                        const closest = data?.archived_snapshots?.closest;
+                        if (closest?.available && closest.url) {
+                            return {
+                                url: closest.url.replace(/^http:\/\//i, "https://"),
+                                source: "Wayback Machine"
+                            };
+                        }
+                    }
+                } catch (_) {
+                    // Timeout or network failure falls back to Archive.ph
+                } finally {
+                    clearTimeout(timeoutId);
+                }
+
+                return {
+                    url: `https://archive.ph/newest/${url}`,
+                    source: "Archive.ph"
+                };
+            }
+
+            async function executeArchive(rawValue, engineId, directRedirect) {
+                if (isLoading) return;
+
+                const parsed = normalizeUrl(rawValue);
+                if (!parsed) {
+                    setStatus("Please enter a valid article URL.", { error: true });
+                    el.urlInput.focus();
+                    return;
+                }
+
+                el.urlInput.value = parsed.url;
+                syncInputButtons();
+                renderQuickSwitch(parsed);
+                saveHistory(parsed.url);
+
+                const engine = ENGINES.find((e) => e.id === engineId) || ENGINES[0];
+
+                if (engine.buildUrl) {
+                    const target = engine.buildUrl(parsed.url);
+                    setStatus(`Opened with ${engine.name}.`);
+                    if (directRedirect) {
+                        window.location.replace(target);
+                    } else {
+                        const tab = window.open(target, "_blank", "noopener,noreferrer");
+                        if (!tab) {
+                            setStatus("Popup blocked by browser.", {
+                                linkHref: target,
+                                linkText: `Open in ${engine.name}`
+                            });
+                        }
+                    }
+                    return;
+                }
+
+                setLoading(true);
+                setStatus("Checking Wayback Machine for snapshots...");
+
+                // Open synchronously inside the click gesture so browsers do not block the tab
+                let tab = null;
+                if (!directRedirect) {
+                    tab = window.open("about:blank", "_blank");
+                    if (tab) {
+                        try {
+                            tab.document.title = "Finding archive...";
+                            tab.document.body.innerHTML = `<p style="font-family:system-ui,sans-serif;color:#5f6368;text-align:center;margin-top:20vh;">Finding the best archive snapshot...</p>`;
+                        } catch (_) {}
+                    }
+                }
+
+                try {
+                    const result = await scanForBestArchive(parsed.url);
+
+                    if (directRedirect) {
+                        window.location.replace(result.url);
+                        return;
+                    }
+
+                    if (tab && !tab.closed) {
+                        tab.location.replace(result.url);
+                        setStatus(`Opened via ${result.source}.`);
+                    } else {
+                        setStatus("Popup blocked by browser.", {
+                            linkHref: result.url,
+                            linkText: `Open via ${result.source}`
+                        });
+                    }
+                } finally {
+                    setLoading(false);
+                    el.urlInput.focus();
+                }
+            }
+
+            function setupBookmarklet() {
+                const baseUrl = window.location.protocol.startsWith("http")
+                    ? window.location.origin + window.location.pathname
+                    : "https://amanvite.github.io/article-unblocker/";
+                el.bookmarkletLink.href = `javascript:void(window.open('${baseUrl}?url='+encodeURIComponent(location.href)+'&auto=1','_blank'))`;
+            }
+
+            function openModal() {
+                el.bookmarkletModal.classList.remove("hidden");
+                el.closeModalBtn.focus();
+            }
+
+            function closeModal() {
+                el.bookmarkletModal.classList.add("hidden");
+                el.openBookmarkletBtn.focus();
+            }
+
+            el.engineBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (el.engineMenu.classList.contains("open")) {
+                    closeMenu();
+                } else {
+                    openMenu();
+                }
+            });
+
+            el.engineBtn.addEventListener("keydown", (e) => {
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    openMenu();
+                    el.engineMenu.querySelector(".engine-option")?.focus();
+                }
+            });
+
+            el.engineMenu.addEventListener("keydown", (e) => {
+                const options = [...el.engineMenu.querySelectorAll(".engine-option")];
+                const idx = options.indexOf(document.activeElement);
+                if (e.key === "ArrowDown") {
+                    e.preventDefault();
+                    options[(idx + 1) % options.length]?.focus();
+                } else if (e.key === "ArrowUp") {
+                    e.preventDefault();
+                    options[(idx - 1 + options.length) % options.length]?.focus();
+                } else if (e.key === "Escape") {
+                    closeMenu();
+                    el.engineBtn.focus();
+                }
+            });
+
+            document.addEventListener("click", (e) => {
+                if (!el.engineMenu.contains(e.target) && !el.engineBtn.contains(e.target)) {
+                    closeMenu();
+                }
+            });
+
+            document.addEventListener("keydown", (e) => {
+                if (e.key === "Escape") {
+                    closeMenu();
+                    if (!el.bookmarkletModal.classList.contains("hidden")) {
+                        closeModal();
+                    }
+                } else if (
+                    e.key === "/" &&
+                    document.activeElement !== el.urlInput &&
+                    el.bookmarkletModal.classList.contains("hidden")
+                ) {
+                    e.preventDefault();
+                    el.urlInput.focus();
+                    el.urlInput.select();
+                }
+            });
+
+            el.urlInput.addEventListener("input", syncInputButtons);
+
+            el.pasteBtn.addEventListener("click", async () => {
+                if (!navigator.clipboard?.readText) {
+                    el.urlInput.focus();
+                    setStatus("Press Ctrl+V (or Cmd+V) to paste.");
+                    return;
+                }
+                try {
+                    const text = await navigator.clipboard.readText();
+                    if (text) {
+                        el.urlInput.value = text.trim();
+                        syncInputButtons();
+                        el.urlInput.focus();
+                        setStatus("");
+                    } else {
+                        setStatus("Clipboard is empty.");
+                    }
+                } catch (_) {
+                    el.urlInput.focus();
+                    setStatus("Clipboard access blocked. Press Ctrl+V to paste.");
+                }
+            });
+
+            el.clearBtn.addEventListener("click", () => {
+                el.urlInput.value = "";
+                syncInputButtons();
+                setStatus("");
+                el.urlInput.focus();
+            });
+
+            el.clearHistoryBtn.addEventListener("click", clearHistory);
+
+            el.openBookmarkletBtn.addEventListener("click", openModal);
+            el.closeModalBtn.addEventListener("click", closeModal);
+            el.bookmarkletModal.addEventListener("click", (e) => {
+                if (e.target === el.bookmarkletModal) closeModal();
+            });
+            el.bookmarkletLink.addEventListener("click", (e) => {
+                e.preventDefault();
+                setStatus("Drag the bookmarklet button onto your browser bookmarks bar.");
+            });
+
+            el.form.addEventListener("submit", (e) => {
+                e.preventDefault();
+                closeMenu();
+                executeArchive(el.urlInput.value, currentEngine, false);
+            });
+
+            renderEngineMenu();
+            renderHistory();
+            setupBookmarklet();
+            syncInputButtons();
+
+            // Support direct URL parameters (?url=...&engine=...&auto=1)
+            const params = new URLSearchParams(window.location.search);
+            const paramEngine = params.get("engine");
+            if (paramEngine && ENGINES.some((e) => e.id === paramEngine)) {
+                setEngine(paramEngine);
+            }
+            const paramUrl = params.get("url");
+            if (paramUrl) {
+                el.urlInput.value = paramUrl;
+                syncInputButtons();
+                if (params.get("auto") === "1") {
+                    executeArchive(paramUrl, currentEngine, true);
+                }
+            }
+        })();
+    </script>
 </body>
 </html>
